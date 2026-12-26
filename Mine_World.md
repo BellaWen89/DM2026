@@ -192,29 +192,239 @@ print("已開啟格子:", len(revealed))
 
 <img width="1320" height="889" alt="image" src="https://github.com/user-attachments/assets/e7cd7b52-41ba-4aaa-9d7c-27c1cf574458" />
 
+<img width="1320" height="1240" alt="image" src="https://github.com/user-attachments/assets/9d6d7aee-311a-4f75-a82e-fdadccd158e0" />
+
+<img width="1320" height="750" alt="image" src="https://github.com/user-attachments/assets/4965aa36-4531-43b4-96aa-8b75d1ce66e8" />
+
+<img width="1320" height="1534" alt="image" src="https://github.com/user-attachments/assets/b2b68e00-040c-48ff-9f6f-0817f4ca0b11" />
+
+<img width="1320" height="1332" alt="image" src="https://github.com/user-attachments/assets/2003d1e3-9895-489b-8fca-5c11468251a6" />
 
 
+## STEP 5 — V0.5 有限狀態機（FSM）
+
+<img width="1320" height="808" alt="image" src="https://github.com/user-attachments/assets/61f45dac-5550-445a-a547-3bbfef16753c" />
+
+<img width="1320" height="1361" alt="image" src="https://github.com/user-attachments/assets/1f08b9b8-1ac4-43bf-a9f7-ceffacaddc42" />
+
+MINE WORLD - Version 0.5
+遊戲狀態機
+
+game_state = "READY"
+
+def start_game():
+    global game_state
+
+    revealed.clear()
+    game_state = "PLAYING"
+    print("遊戲開始！")
+
+def play(r, c):
+    global game_state
+
+    if game_state != "PLAYING":
+        print("請先開始遊戲！")
+        return
+
+    if not (0 <= r < ROWS and 0 <= c < COLS):
+        print("座標超出範圍！")
+        return
+
+    if board[r][c] == -1:
+        game_state = "LOST"
+        print("遊戲失敗！")
+        return
+
+    reveal(r, c)
+
+    if len(revealed) == ROWS * COLS - MINE_COUNT:
+        game_state = "WON"
+        print("恭喜你獲勝！")
+
+    show_board()
+
+def restart_game():
+    start_game()
+
+print("MINE WORLD - Version 0.5")
+
+start_game()
+play(4, 0)
+
+print("遊戲狀態:", game_state)
+print("已開啟格子:", len(revealed))
+
+<img width="1320" height="1100" alt="image" src="https://github.com/user-attachments/assets/02578e01-b151-4701-8276-8f06f7b8f348" />
+
+<img width="1320" height="982" alt="image" src="https://github.com/user-attachments/assets/8fd4b693-199b-4c94-b310-e8d20031022b" />
+
+<img width="1320" height="820" alt="image" src="https://github.com/user-attachments/assets/253b1cd9-a02c-45f4-93e3-70879065b687" />
+
+<img width="1320" height="724" alt="image" src="https://github.com/user-attachments/assets/e035681e-aecf-42f0-a888-df3bf7277479" />
+
+<img width="1320" height="858" alt="image" src="https://github.com/user-attachments/assets/47be8598-881d-428b-937d-fc91eba02995" />
+
+<img width="1320" height="1553" alt="image" src="https://github.com/user-attachments/assets/a596005b-61a2-4787-8ca9-1fb0c8b26bde" />
+
+<img width="1320" height="706" alt="image" src="https://github.com/user-attachments/assets/b238deb7-4a38-45cb-9bcb-260194a459eb" />
+
+<img width="1320" height="1230" alt="image" src="https://github.com/user-attachments/assets/79f5f27a-92b6-427d-a696-227b4854be9e" />
 
 
+## STEP 6 — V0.6 遊戲介面設計（GUI）
+
+<img width="1320" height="539" alt="image" src="https://github.com/user-attachments/assets/70a139f0-7741-47bb-b2dd-6014b9a7d96c" />
+
+<img width="1320" height="548" alt="image" src="https://github.com/user-attachments/assets/6627b419-8913-4e38-998e-304e0c40da02" />
+
+MINE WORLD - Version 0.6
+遊戲介面設計
+
+import random
+import ipywidgets as widgets
+from IPython.display import display
+
+title = widgets.HTML("""
+<div style="background:#292139;
+            color:#F5DDA0;
+            padding:15px;
+            text-align:center;
+            font-family:monospace;">
+<h1>MINE WORLD</h1>
+<h3>踩地雷世界</h3>
+PIXEL EDITION - V0.6
+</div>
+""")
+
+status = widgets.HTML()
+buttons = {}
+
+restart = widgets.Button(
+    description="開始 / 重新開始",
+    button_style="info",
+    layout=widgets.Layout(width="260px")
+)
+
+restart.style.button_color = "#876BB0"
 
 
+# 更新遊戲介面
+def update_ui():
+
+    status.value = (
+        f"<b>遊戲狀態: {game_state}</b><br>"
+        f"地雷數量: {MINE_COUNT}<br>"
+        f"已開啟格子: {len(revealed)}/"
+        f"{ROWS * COLS - MINE_COUNT}"
+    )
+
+    for (r, c), btn in buttons.items():
+
+        if game_state == "LOST" and board[r][c] == -1:
+            btn.description = "✕"
+            btn.style.button_color = "#B46469"
+
+        elif (r, c) in revealed:
+            btn.description = str(board[r][c])
+            btn.style.button_color = "#B4A4CF"
+
+        else:
+            btn.description = "■"
+            btn.style.button_color = "#725B9E"
+
+        btn.disabled = (
+            game_state != "PLAYING"
+            or (r, c) in revealed
+        )
 
 
+# 點擊格子
+def on_cell_click(r, c):
+    play(r, c)
+    update_ui()
 
 
+# 重新生成遊戲
+def new_game(b=None):
+    global board, mines
+
+    board = [[0 for c in range(COLS)]
+             for r in range(ROWS)]
+
+    mines = set()
+
+    while len(mines) < MINE_COUNT:
+        r = random.randrange(ROWS)
+        c = random.randrange(COLS)
+        mines.add((r, c))
+
+    for r, c in mines:
+        board[r][c] = -1
+
+    for r in range(ROWS):
+        for c in range(COLS):
+            if board[r][c] != -1:
+                board[r][c] = count_mines(r, c)
+
+    start_game()
+    update_ui()
 
 
+# 建立遊戲按鈕
+grid_rows = []
+
+for r in range(ROWS):
+    row_buttons = []
+
+    for c in range(COLS):
+
+        btn = widgets.Button(
+            description="■",
+            layout=widgets.Layout(
+                width="48px",
+                height="48px"
+            )
+        )
+
+        btn.on_click(
+            lambda b, r=r, c=c:
+            on_cell_click(r, c)
+        )
+
+        buttons[(r, c)] = btn
+        row_buttons.append(btn)
+
+    grid_rows.append(widgets.HBox(row_buttons))
 
 
+# 連結重新開始按鈕
+restart.on_click(new_game)
+
+game_state = "READY"
+revealed.clear()
 
 
+# 顯示完整遊戲
+display(widgets.VBox([
+    title,
+    status,
+    *grid_rows,
+    restart
+]))
 
+update_ui()
 
+<img width="1320" height="1111" alt="image" src="https://github.com/user-attachments/assets/d3d78efb-8801-4801-8f89-78b863994fa3" />
 
+<img width="1320" height="1106" alt="image" src="https://github.com/user-attachments/assets/fe751e2e-162d-4960-9c2a-1317987ea8cd" />
 
+<img width="1320" height="1116" alt="image" src="https://github.com/user-attachments/assets/19fc1718-035e-455e-ba71-21d040baaf3d" />
 
+<img width="1320" height="1452" alt="image" src="https://github.com/user-attachments/assets/2d6554a6-c408-48a8-b2df-e7b56749ea92" />
 
+<img width="1320" height="1726" alt="image" src="https://github.com/user-attachments/assets/fece9b3f-ce29-4cdc-8353-ebd4ac632045" />
 
+<img width="1320" height="846" alt="image" src="https://github.com/user-attachments/assets/e85290ec-2d66-482e-aa4c-716f327558b0" />
 
 
 

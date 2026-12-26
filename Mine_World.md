@@ -523,13 +523,499 @@ test_game()
 <img width="1320" height="1501" alt="image" src="https://github.com/user-attachments/assets/f78dbfd1-10da-48e4-977f-7851b90d1b9a" />
 
 
+## STEP 8 — V1.0 完整遊戲版本
+
+<img width="1320" height="804" alt="image" src="https://github.com/user-attachments/assets/a26bc0ac-a840-4c30-8665-ae216de64c38" />
+
+<img width="1320" height="1006" alt="image" src="https://github.com/user-attachments/assets/433450d7-7095-4ee1-99f8-d93aa1483a94" />
+<img width="1320" height="1565" alt="image" src="https://github.com/user-attachments/assets/c04b4328-8d7c-42de-8c2c-f902a723b313" />
+
+<img width="1320" height="619" alt="image" src="https://github.com/user-attachments/assets/358744f6-5a9e-4c5b-b0a3-50707010fe4d" />
+
+<img width="1320" height="484" alt="image" src="https://github.com/user-attachments/assets/4e0c5788-a41e-4fa2-8730-fb8e5523e1f0" />
+
+=====================================
+MINE WORLD - VERSION 1.0
+踩地雷世界 - PIXEL EDITION
+Python × 離散數學
+=====================================
+
+import random
+import time
+import asyncio
+import ipywidgets as widgets
+from IPython.display import display
 
 
+def build_game():
+
+    # 1. 遊戲難度設定
+    LEVELS = {
+        "初級 Easy": (5, 5, 3),
+        "中級 Normal": (7, 7, 8),
+        "高級 Hard": (9, 9, 15)
+    }
+
+    s = {}
+    records = []
+    timer_task = None
+    buttons = {}
+
+    # 2. 遊戲介面
+    title = widgets.HTML("""
+    <div style="background:#292139;
+    color:#F5DDA0;padding:20px;
+    text-align:center;font-family:monospace;">
+    <h1>MINE WORLD</h1>
+    <h3>踩地雷世界</h3>
+    PIXEL EDITION V1.0
+    </div>
+    """)
+
+    level = widgets.Dropdown(
+        options=list(LEVELS),
+        description="難度："
+    )
+
+    status = widgets.HTML()
+
+    progress = widgets.IntProgress(
+        value=0,
+        min=0,
+        max=100,
+        description="進度：",
+        bar_style="success"
+    )
+
+    grid = widgets.VBox()
+
+    restart = widgets.Button(
+        description="開始 / 重新開始",
+        layout=widgets.Layout(width="100%")
+    )
+    restart.style.button_color = "#876BB0"
+
+    flag_mode = widgets.ToggleButton(
+        description="旗標模式",
+        icon="flag"
+    )
+
+    developer = widgets.Checkbox(
+        value=False,
+        description="開發者模式"
+    )
+
+    record_button = widgets.ToggleButton(
+        description="遊戲紀錄",
+        icon="trophy"
+    )
+
+    dev_info = widgets.HTML()
+    record_info = widgets.HTML()
+
+    rules = widgets.HTML("""
+    <details>
+    <summary>遊戲玩法</summary>
+    <p>1. 點擊格子找出安全區域。</p>
+    <p>2. 數字代表周圍地雷的數量。</p>
+    <p>3. 使用旗標標記可疑位置。</p>
+    <p>4. 開啟所有安全格子即可獲勝。</p>
+    </details>
+    """)
+
+    # 3. 鄰接關係 Adjacency Relation
+    def neighbors(r, c):
+        for dr in [-1, 0, 1]:
+            for dc in [-1, 0, 1]:
+
+                if dr == 0 and dc == 0:
+                    continue
+
+                nr, nc = r + dr, c + dc
+
+                if (0 <= nr < s["rows"]
+                    and 0 <= nc < s["cols"]):
+                    yield nr, nc
+
+    def count_mines(r, c):
+        return sum(
+            p in s["mines"]
+            for p in neighbors(r, c)
+        )
+
+    # 4. 深度優先搜尋 DFS
+    def reveal(r, c):
+
+        stack = [(r, c)]
+
+        while stack:
+            nr, nc = stack.pop()
+            p = (nr, nc)
+
+            if p in s["revealed"]:
+                continue
+
+            if p in s["flags"]:
+                continue
+
+            if p in s["mines"]:
+                continue
+
+            s["revealed"].add(p)
+
+            if s["board"][nr][nc] == 0:
+                stack.extend(neighbors(nr, nc))
+
+    # 5. 即時計時器
+    def elapsed_time():
+
+        if s["start_time"] is None:
+            return 0
+
+        current = s["end_time"]
+
+        if current is None:
+            current = time.monotonic()
+
+        return int(current - s["start_time"])
+
+    async def timer_loop():
+
+        while s["game_state"] == "PLAYING":
+            await asyncio.sleep(1)
+
+            if s["game_state"] == "PLAYING":
+                update_status()
+
+    def stop_timer():
+        nonlocal timer_task
+
+        if timer_task is not None:
+            timer_task.cancel()
+            timer_task = None
+
+    def start_timer():
+        nonlocal timer_task
+
+        stop_timer()
+        timer_task = asyncio.get_running_loop().create_task(
+            timer_loop()
+        )
+
+    # 6. 遊戲狀態機 FSM
+    def play(r, c):
+
+        p = (r, c)
+
+        if s["game_state"] != "PLAYING":
+            return
+
+        if p in s["revealed"]:
+            return
+
+        if flag_mode.value:
+
+            if p in s["flags"]:
+                s["flags"].remove(p)
+
+            elif len(s["flags"]) < s["mine_count"]:
+                s["flags"].add(p)
+
+            update_ui()
+            return
+
+        if p in s["flags"]:
+            return
+
+        if s["start_time"] is None:
+            s["start_time"] = time.monotonic()
+            start_timer()
+
+        if p in s["mines"]:
+            s["game_state"] = "LOST"
+
+        else:
+            reveal(r, c)
+
+            if len(s["revealed"]) == s["safe_total"]:
+                s["game_state"] = "WON"
+
+        if s["game_state"] in ["WON", "LOST"]:
+
+            s["end_time"] = time.monotonic()
+            stop_timer()
+
+            records.append({
+                "難度": level.value,
+                "結果": s["game_state"],
+                "分數": len(s["revealed"]) * 10,
+                "時間": elapsed_time()
+            })
+
+        update_ui()
+
+    # 7. 更新遊戲狀態
+    def update_status():
+
+        opened = len(s["revealed"])
+        elapsed = elapsed_time()
+        score = opened * 10
+
+        messages = {
+            "PLAYING": "遊戲進行中",
+            "WON": "恭喜你！遊戲勝利！",
+            "LOST": "GAME OVER - 遊戲失敗"
+        }
+
+        status.value = f"""
+        <div style="background:#392C50;
+        color:#F5DDA0;padding:12px;">
+        <b>{messages[s["game_state"]]}</b><br>
+        地雷：{s["mine_count"]}<br>
+        旗標：{len(s["flags"])}/{s["mine_count"]}<br>
+        時間：{elapsed//60:02d}:{elapsed%60:02d}<br>
+        分數：{score}<br>
+        已開啟：{opened}/{s["safe_total"]}
+        </div>
+        """
+
+        progress.value = int(
+            opened / s["safe_total"] * 100
+        )
+
+    # 8. 更新遊戲畫面
+    def update_ui():
+
+        update_status()
+
+        for p, btn in buttons.items():
+
+            r, c = p
+
+            btn.disabled = (
+                s["game_state"] != "PLAYING"
+                or p in s["revealed"]
+            )
+
+            if (s["game_state"] == "LOST"
+                and p in s["mines"]):
+
+                btn.description = "✖"
+                btn.style.button_color = "#B46469"
+
+            elif p in s["revealed"]:
+
+                n = s["board"][r][c]
+                btn.description = str(n) if n else ""
+                btn.style.button_color = "#BAA8D6"
+
+            elif p in s["flags"]:
+
+                btn.description = "⚑"
+                btn.style.button_color = "#AA854F"
+
+            else:
+
+                btn.description = "■"
+                btn.style.button_color = "#725B9E"
+
+        update_developer()
+        update_records()
+
+    # 9. 開發者模式
+    def update_developer(change=None):
+
+        if not developer.value:
+            dev_info.value = ""
+            return
+
+        matrix = "\\n".join(
+            " ".join(f"{v:2}" for v in row)
+            for row in s["board"]
+        )
+
+        dev_info.value = f"""
+        <div style="background:#292139;
+        color:#E6D5FF;padding:15px;">
+        <h3>DEVELOPER MODE</h3>
+
+        <b>1. 二維矩陣 Matrix</b>
+        <pre>{matrix}</pre>
+
+        <b>2. 集合 Set</b><br>
+        地雷座標：{sorted(s["mines"])}<br>
+        已開啟：{sorted(s["revealed"])}<br>
+        旗標：{sorted(s["flags"])}<br><br>
+
+        <b>3. 鄰接關係 Adjacency</b><br>
+        最多八個相鄰格子<br><br>
+
+        <b>4. 深度優先搜尋 DFS</b><br>
+        已搜尋格子：{len(s["revealed"])}<br><br>
+
+        <b>5. 有限狀態機 FSM</b><br>
+        {s["game_state"]}
+        </div>
+        """
+
+    # 10. 遊戲紀錄
+    def update_records(change=None):
+
+        if not record_button.value:
+            record_info.value = ""
+            return
+
+        text = "<h3>遊戲紀錄</h3>"
+
+        if not records:
+            text += "目前沒有紀錄"
+
+        for i, record in enumerate(records, 1):
+
+            text += (
+                f"{i}. {record['難度']} | "
+                f"{record['結果']} | "
+                f"{record['分數']} 分 | "
+                f"{record['時間']} 秒<br>"
+            )
+
+        record_info.value = text
+
+    # 11. 建立新遊戲
+    def new_game(change=None):
+
+        stop_timer()
+
+        rows, cols, mine_count = LEVELS[level.value]
+
+        positions = [
+            (r, c)
+            for r in range(rows)
+            for c in range(cols)
+        ]
+
+        s.update({
+            "rows": rows,
+            "cols": cols,
+            "mine_count": mine_count,
+            "safe_total": rows * cols - mine_count,
+            "mines": set(random.sample(
+                positions, mine_count
+            )),
+            "revealed": set(),
+            "flags": set(),
+            "game_state": "PLAYING",
+            "start_time": None,
+            "end_time": None
+        })
+
+        # 建立二維矩陣
+        s["board"] = [
+            [0 for c in range(cols)]
+            for r in range(rows)
+        ]
+
+        for r in range(rows):
+            for c in range(cols):
+
+                if (r, c) in s["mines"]:
+                    s["board"][r][c] = -1
+
+                else:
+                    s["board"][r][c] = count_mines(r, c)
+
+        buttons.clear()
+        grid_rows = []
+
+        for r in range(rows):
+
+            row_buttons = []
+
+            for c in range(cols):
+
+                btn = widgets.Button(
+                    description="■",
+                    layout=widgets.Layout(
+                        width="auto",
+                        min_width="0px",
+                        height="38px",
+                        flex="1 1 0%",
+                        margin="1px"
+                    )
+                )
+
+                btn.on_click(
+                    lambda b, r=r, c=c: play(r, c)
+                )
+
+                buttons[(r, c)] = btn
+                row_buttons.append(btn)
+
+            grid_rows.append(
+                widgets.HBox(
+                    row_buttons,
+                    layout=widgets.Layout(width="100%")
+                )
+            )
+
+        grid.children = tuple(grid_rows)
+
+        flag_mode.value = False
+        update_ui()
+
+    # 12. 按鈕事件
+    restart.on_click(new_game)
+    level.observe(new_game, names="value")
+
+    developer.observe(
+        update_developer,
+        names="value"
+    )
+
+    record_button.observe(
+        update_records,
+        names="value"
+    )
+
+    new_game()
+
+    display(widgets.VBox([
+        title,
+        level,
+        status,
+        progress,
+        grid,
+        restart,
+        flag_mode,
+        rules,
+        record_button,
+        record_info,
+        developer,
+        dev_info
+    ], layout=widgets.Layout(
+        width="100%",
+        max_width="500px"
+    )))
+
+    return stop_timer
 
 
+# 避免重複執行時留下舊計時器
+if callable(globals().get("mine_world_stop_v10")):
+    mine_world_stop_v10()
 
+mine_world_stop_v10 = build_game()
 
+<img width="1320" height="995" alt="image" src="https://github.com/user-attachments/assets/7e235eb6-d2a0-4a88-b2c8-de44a75e2033" />
+<img width="1320" height="1248" alt="image" src="https://github.com/user-attachments/assets/d692e4e2-48e4-46de-be8d-3f49b5fafac1" />
+<img width="1320" height="1096" alt="image" src="https://github.com/user-attachments/assets/1d1763f5-ebf5-4bb1-8d6c-ba45bc7d9da1" />
+<img width="1320" height="942" alt="image" src="https://github.com/user-attachments/assets/0146418b-29f8-499c-aaf3-fe5b4e7e310c" />
 
+<img width="1320" height="959" alt="image" src="https://github.com/user-attachments/assets/1ac0cf76-d14f-473b-8c3d-30f09817ae82" />
+
+<img width="1320" height="928" alt="image" src="https://github.com/user-attachments/assets/e851ffab-b3c4-431e-aeb9-841eab1d58f6" />
+
+<img width="1320" height="1409" alt="image" src="https://github.com/user-attachments/assets/9e2c2b01-4593-4d37-87a9-00fa4fa9480c" />
 
 
 

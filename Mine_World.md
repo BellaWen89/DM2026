@@ -308,7 +308,7 @@ restart = widgets.Button(
 restart.style.button_color = "#876BB0"
 
 
-# 更新遊戲介面
+更新遊戲介面
 def update_ui():
 
     status.value = (
@@ -338,13 +338,13 @@ def update_ui():
         )
 
 
-# 點擊格子
+點擊格子
 def on_cell_click(r, c):
     play(r, c)
     update_ui()
 
 
-# 重新生成遊戲
+重新生成遊戲
 def new_game(b=None):
     global board, mines
 
@@ -370,7 +370,7 @@ def new_game(b=None):
     update_ui()
 
 
-# 建立遊戲按鈕
+建立遊戲按鈕
 grid_rows = []
 
 for r in range(ROWS):
@@ -397,14 +397,14 @@ for r in range(ROWS):
     grid_rows.append(widgets.HBox(row_buttons))
 
 
-# 連結重新開始按鈕
+連結重新開始按鈕
 restart.on_click(new_game)
 
 game_state = "READY"
 revealed.clear()
 
 
-# 顯示完整遊戲
+顯示完整遊戲
 display(widgets.VBox([
     title,
     status,
@@ -479,29 +479,29 @@ MINE WORLD - Automatic Testing
 
 def test_game():
 
-    # 測試開始遊戲
+    測試開始遊戲
     start_game()
     assert game_state == "PLAYING"
     print("PASS - 開始遊戲")
 
-    # 測試無效座標
+    測試無效座標
     play(-1, 0)
     assert len(revealed) == 0
     print("PASS - 座標範圍檢查")
 
-    # 測試遊戲失敗
+    測試遊戲失敗
     r, c = next(iter(mines))
     play(r, c)
     assert game_state == "LOST"
     print("PASS - 遊戲失敗")
 
-    # 測試重新開始
+    測試重新開始
     start_game()
     assert len(revealed) == 0
     assert game_state == "PLAYING"
     print("PASS - 重新開始")
 
-    # 測試遊戲勝利
+    測試遊戲勝利
     for r in range(ROWS):
         for c in range(COLS):
             if board[r][c] != -1:
@@ -1000,7 +1000,7 @@ def build_game():
     return stop_timer
 
 
-# 避免重複執行時留下舊計時器
+避免重複執行時留下舊計時器
 if callable(globals().get("mine_world_stop_v10")):
     mine_world_stop_v10()
 

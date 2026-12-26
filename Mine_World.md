@@ -427,6 +427,104 @@ update_ui()
 <img width="1320" height="846" alt="image" src="https://github.com/user-attachments/assets/e85290ec-2d66-482e-aa4c-716f327558b0" />
 
 
+## STEP 7 — V0.7 測試與除錯（Testing & Debugging）
+
+<img width="1320" height="1312" alt="image" src="https://github.com/user-attachments/assets/80597d51-d694-423a-ba09-64e8c9e77290" />
+
+<img width="1320" height="252" alt="image" src="https://github.com/user-attachments/assets/ca0746f6-71f8-4280-b9ca-2e0b82275576" />
+
+MINE WORLD - Version 0.7
+測試與除錯
+
+def start_game():
+    global game_state
+
+    revealed.clear()
+    game_state = "PLAYING"
+
+
+def play(r, c):
+    global game_state
+
+    if game_state != "PLAYING":
+        return
+
+    if not (0 <= r < ROWS and 0 <= c < COLS):
+        return
+
+    if (r, c) in revealed:
+        return
+
+    if board[r][c] == -1:
+        game_state = "LOST"
+        return
+
+    reveal(r, c)
+
+    if len(revealed) == ROWS * COLS - MINE_COUNT:
+        game_state = "WON"
+
+
+print("V0.7 更新完成！")
+
+<img width="1320" height="1050" alt="image" src="https://github.com/user-attachments/assets/e12bacfd-91d7-45b3-8743-c777605c3700" />
+
+<img width="1320" height="909" alt="image" src="https://github.com/user-attachments/assets/1c85d626-9058-4031-ad9e-11674acd662c" />
+
+<img width="1320" height="959" alt="image" src="https://github.com/user-attachments/assets/0adce855-950a-4f98-afdc-ef72f3e2bc1b" />
+
+<img width="1320" height="595" alt="image" src="https://github.com/user-attachments/assets/a7e66fad-37fa-44f7-a71c-343f569184a8" />
+
+MINE WORLD - Automatic Testing
+
+def test_game():
+
+    # 測試開始遊戲
+    start_game()
+    assert game_state == "PLAYING"
+    print("PASS - 開始遊戲")
+
+    # 測試無效座標
+    play(-1, 0)
+    assert len(revealed) == 0
+    print("PASS - 座標範圍檢查")
+
+    # 測試遊戲失敗
+    r, c = next(iter(mines))
+    play(r, c)
+    assert game_state == "LOST"
+    print("PASS - 遊戲失敗")
+
+    # 測試重新開始
+    start_game()
+    assert len(revealed) == 0
+    assert game_state == "PLAYING"
+    print("PASS - 重新開始")
+
+    # 測試遊戲勝利
+    for r in range(ROWS):
+        for c in range(COLS):
+            if board[r][c] != -1:
+                play(r, c)
+
+    assert game_state == "WON"
+    print("PASS - 遊戲勝利")
+
+    new_game()
+
+test_game()
+
+<img width="1320" height="374" alt="image" src="https://github.com/user-attachments/assets/c5a69e81-5334-4adf-863f-a58ab428638e" />
+
+<img width="1320" height="1441" alt="image" src="https://github.com/user-attachments/assets/ecbfd874-20e1-4410-a350-c7ce4c9a6759" />
+
+<img width="1320" height="466" alt="image" src="https://github.com/user-attachments/assets/c6ade347-8849-4518-98da-09d36a66e8ec" />
+
+<img width="1320" height="1501" alt="image" src="https://github.com/user-attachments/assets/f78dbfd1-10da-48e4-977f-7851b90d1b9a" />
+
+
+
+
 
 
 
